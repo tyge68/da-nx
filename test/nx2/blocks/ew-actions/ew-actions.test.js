@@ -126,4 +126,34 @@ describe('nx-ew-actions structured-content preview', () => {
 
     sinon.restore();
   });
+
+  it('copies a curl command with the token when one is available', async () => {
+    const writeText = sinon.stub().resolves();
+    sinon.stub(navigator, 'clipboard').value({ writeText });
+
+    const el = await createEl(uniqSite());
+    el._scPreview = {
+      action: 'preview', url: DA_SC_URL, json: {}, token: 'secret-abc',
+    };
+    await el._copyScPreviewCurl();
+
+    expect(writeText.calledWith(`curl -H 'Authorization: token secret-abc' '${DA_SC_URL}'`)).to.be.true;
+    expect(el._scCurlCopyDone).to.be.true;
+
+    sinon.restore();
+  });
+
+  it('does not copy a curl command when no token is available', async () => {
+    const writeText = sinon.stub().resolves();
+    sinon.stub(navigator, 'clipboard').value({ writeText });
+
+    const el = await createEl(uniqSite());
+    el._scPreview = { action: 'preview', url: DA_SC_URL, error: { message: 'nope' } };
+    await el._copyScPreviewCurl();
+
+    expect(writeText.called).to.be.false;
+    expect(el._scCurlCopyDone).to.be.undefined;
+
+    sinon.restore();
+  });
 });

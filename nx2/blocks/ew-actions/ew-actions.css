@@ -110,6 +110,17 @@
   background: var(--s2-gray-200);
 }
 
+.sc-preview-copy:has(.sc-preview-copy-label) {
+  width: auto;
+  padding: 0 var(--s2-spacing-75);
+  gap: var(--s2-spacing-50);
+}
+
+.sc-preview-copy-label {
+  font-size: var(--s2-body-size-xs);
+  font-family: monospace;
+}
+
 .sc-preview-copy svg {
   width: 16px;
   height: 16px;

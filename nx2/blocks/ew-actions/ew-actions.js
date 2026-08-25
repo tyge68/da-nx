@@ -66,9 +66,10 @@ class NXEwActions extends LitElement {
     _prepareReady: { state: true },
     // phase: 'error' | 'pending' | 'result'
     _dialog: { state: true },
-    // { action, url, json } | { action, url, error }
+    // { action, url, json, token } | { action, url, error, token }
     _scPreview: { state: true },
     _scCopyDone: { state: true },
+    _scCurlCopyDone: { state: true },
   };
 
   get _prepareMenu() {
@@ -227,8 +228,9 @@ class NXEwActions extends LitElement {
       import(`${NX_BASE}/public/sl/components.js`),
     ]);
     this._scCopyDone = false;
+    this._scCurlCopyDone = false;
     this._scPreview = {
-      action, url, json, error,
+      action, url, json, error, token: siteToken,
     };
   }
 
@@ -240,6 +242,19 @@ class NXEwActions extends LitElement {
       setTimeout(() => { this._scCopyDone = false; }, 2000);
     } catch {
       /* clipboard unavailable; url is still visible/selectable in the dialog */
+    }
+  }
+
+  async _copyScPreviewCurl() {
+    const { url, token } = this._scPreview || {};
+    if (!url || !token) return;
+    const curl = `curl -H 'Authorization: token ${token}' '${url}'`;
+    try {
+      await navigator.clipboard.writeText(curl);
+      this._scCurlCopyDone = true;
+      setTimeout(() => { this._scCurlCopyDone = false; }, 2000);
+    } catch {
+      /* clipboard unavailable */
     }
   }
 
@@ -307,7 +322,7 @@ class NXEwActions extends LitElement {
   _renderScPreviewDialog() {
     if (!this._scPreview) return nothing;
     const {
-      action, url, json, error,
+      action, url, json, error, token,
     } = this._scPreview;
     const title = action === 'publish' ? 'Publish' : 'Preview';
     const close = () => { this._scPreview = undefined; };
@@ -326,11 +341,26 @@ class NXEwActions extends LitElement {
               <svg class="icon-paste" viewBox="0 0 20 20" aria-hidden="true"><use href=${PASTE_ICON_HREF}></use></svg>
               <svg class="icon-checkmark" viewBox="0 0 20 20" aria-hidden="true"><use href=${CHECKMARK_ICON_HREF}></use></svg>
             </button>
+            ${token ? html`
+              <button
+                type="button"
+                class="sc-preview-copy ${this._scCurlCopyDone ? 'is-done' : ''}"
+                aria-label="Copy curl command"
+                title="Copy curl command"
+                @click=${() => this._copyScPreviewCurl()}
+              >
+                <span class="sc-preview-copy-label">curl</span>
+                <svg class="icon-paste" viewBox="0 0 20 20" aria-hidden="true"><use href=${PASTE_ICON_HREF}></use></svg>
+                <svg class="icon-checkmark" viewBox="0 0 20 20" aria-hidden="true"><use href=${CHECKMARK_ICON_HREF}></use></svg>
+              </button>
+            ` : nothing}
           </div>
           <p class="sc-preview-note">
             If this site requires authentication, opening this URL directly (e.g. in a browser
             tab) might 401 — it would need an <code>Authorization: token &lt;site-secret&gt;</code>
-            header, which only a programmatic request (e.g. curl) can attach.
+            header, which only a programmatic request can attach.${token ? html` Use the
+            <strong>curl</strong> button above to copy a ready-to-run command with that header
+            included.` : nothing}
           </p>
           ${error ? html`
             <p class="sc-preview-error">${error.message}</p>
